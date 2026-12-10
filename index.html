@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>MEGUIA Podcast — Roteiro do convidado</title>
+<link rel="icon" href="mark.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#090c13;--panel:#121925;--panel2:#1a2333;--ink:#f2f4f8;--mut:#9aa6b6;--line:#263246;--pur:#713cff;--blu:#168bd5;--grn:#16b89b;--yel:#f4c52d;--red:#ed4167}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 120px}
+header{text-align:center;padding:26px 0 18px}
+header img{width:min(220px,60vw);border-radius:16px;display:block;margin:0 auto}
+.stripe{height:4px;width:160px;margin:16px auto 0;border-radius:4px;background:linear-gradient(90deg,var(--pur) 0 20%,var(--blu) 0 40%,var(--grn) 0 60%,var(--yel) 0 80%,var(--red) 0)}
+h1{font-size:clamp(24px,6vw,32px);line-height:1.15;margin:18px 0 6px;text-wrap:balance}
+.lead{color:var(--mut);margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.how{display:grid;gap:8px;font-size:14.5px;color:#cfd6e0}.how b{color:var(--ink)}
+.sec{font-size:12.5px;font-weight:600;color:var(--yel);margin:22px 4px 6px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px;transition:border-color .15s}
+.q.sim{border-color:#1f7d6b}.q.nao{border-color:#7d2a3f;border-style:dashed}
+.q p{margin:0 0 12px;font-weight:500;font-size:16.5px}.q .n{color:var(--mut);font-weight:700;margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:600;font-size:15px;cursor:pointer}
+.opts button.on[data-v=sim]{background:var(--grn);border-color:var(--grn);color:#04211c}
+.opts button.on[data-v=nao]{background:var(--red);border-color:var(--red);color:#fff}
+.opts button:focus-visible,textarea:focus-visible,input:focus-visible,.btn:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+textarea,input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:16px}
+textarea{min-height:90px;resize:vertical}
+.sug{display:flex;gap:8px;margin-bottom:8px}.sug button{flex:none;width:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-size:20px;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:600;cursor:pointer}
+.btn.p{background:var(--grn);border-color:var(--grn);color:#04211c}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#090c13f0;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+.bar .in{max-width:720px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.bar small{color:var(--mut);font-size:13px}
+.msg{text-align:center;padding:40px 10px;color:var(--mut)}
+.ok{border-color:#1f7d6b;background:#0f2622}.ok h2{margin:0 0 6px;font-size:20px}
+footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:28px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="logo.jpg" alt="MEGUIA Podcast"><div class="stripe"></div></header>
+  <main id="app"><div class="msg">Carregando seu roteiro…</div></main>
+  <footer>MEGUIA Podcast • Boas conversas, grandes ideias.<br>Este link é pessoal. Suas escolhas ficam visíveis só para a equipe do programa.</footer>
+</div>
+<div class="bar" id="bar" hidden><div class="in"><small id="cnt"></small><button class="btn p" id="send">Enviar respostas</button></div></div>
+<script>
+{
+const URL_BASE='https://drcmanslvaklkzrxyeug.supabase.co/rest/v1/rpc/';
+const KEY='sb_publishable_cZzN0kp5movKtOfFC3ZMYA_YuqWC5C9';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const token=(new URLSearchParams(location.search).get('c')||'').replace(/[^a-f0-9]/gi,'');
+let D=null,resp={},sug=[],com='';
+async function rpc(fn,body){const r=await fetch(URL_BASE+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function fdate(s){if(!s)return'';const[y,m,d]=s.split('-').map(Number);if(!y)return'';return new Date(y,m-1,d).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}
+function count(){const n=D.perguntas.length,a=Object.keys(resp).filter(k=>D.perguntas.some(q=>q.id===k)).length;$('#cnt').textContent=`${a} de ${n} perguntas marcadas${sug.filter(s=>s.trim()).length?' • '+sug.filter(s=>s.trim()).length+' sugestão(ões)':''}`}
+function render(){const first=(D.convidado||'').split(' ')[0];let last='';
+  $('#app').innerHTML=`<h1>${first?esc(first)+', este é o roteiro da nossa conversa':'Roteiro da nossa conversa'}</h1>
+  <p class="lead">${esc(D.titulo)}${D.data?' • gravação '+esc(fdate(D.data)):''}</p>
+  ${D.respondido_em?`<div class="card ok"><h2>Recebemos suas respostas ✓</h2>Você pode mudar o que quiser e enviar de novo até o dia da gravação.</div>`:''}
+  <div class="card how"><div><b>Como funciona:</b> leia cada pergunta e marque se quer responder ou se prefere deixar de fora. Ninguém vai insistir em uma pergunta que você marcou como “prefiro não”.</div><div>No fim da página você pode sugerir perguntas ou temas que gostaria de abordar.</div></div>
+  ${D.perguntas.map((q,i)=>{const s=q.section&&q.section!==last?`<div class="sec">${esc(q.section)}</div>`:'';last=q.section||last;const v=resp[q.id]||'';
+    return`${s}<div class="q ${v}" data-id="${esc(q.id)}"><p><span class="n">${i+1}.</span>${esc(q.text)}</p><div class="opts" role="group" aria-label="Pergunta ${i+1}"><button type="button" data-v="sim" class="${v==='sim'?'on':''}" aria-pressed="${v==='sim'}">Quero responder</button><button type="button" data-v="nao" class="${v==='nao'?'on':''}" aria-pressed="${v==='nao'}">Prefiro não</button></div></div>`}).join('')}
+  <div class="card"><h2 style="margin:0 0 4px;font-size:19px">Suas sugestões</h2><p class="lead" style="font-size:14px;margin-bottom:12px">Perguntas ou assuntos que você gostaria de falar no programa.</p><div id="sugs"></div><button type="button" class="btn" id="addS">＋ Adicionar sugestão</button>
+  <h2 style="margin:20px 0 4px;font-size:19px">Recado para a equipe</h2><textarea id="com" placeholder="Opcional: algo que devemos saber antes da gravação">${esc(com)}</textarea></div>`;
+  rSug();count();$('#bar').hidden=false}
+function rSug(){if(!sug.length)sug=[''];$('#sugs').innerHTML=sug.map((s,i)=>`<div class="sug"><input data-s="${i}" value="${esc(s)}" placeholder="Ex.: Falar sobre o projeto de trilhas" maxlength="400" aria-label="Sugestão ${i+1}"><button type="button" data-rm="${i}" aria-label="Remover sugestão">×</button></div>`).join('')}
+document.addEventListener('click',e=>{const o=e.target.closest('.opts button');if(o){const q=o.closest('.q'),id=q.dataset.id,v=o.dataset.v;resp[id]=resp[id]===v?undefined:v;if(!resp[id])delete resp[id];
+    q.className='q '+(resp[id]||'');q.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===resp[id];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});count();return}
+  if(e.target.id==='addS'){if(sug.length<15){sug.push('');rSug();$(`[data-s="${sug.length-1}"]`).focus()}return}
+  const rm=e.target.closest('[data-rm]');if(rm){sug.splice(+rm.dataset.rm,1);rSug();count()}});
+document.addEventListener('input',e=>{if(e.target.dataset.s!==undefined){sug[+e.target.dataset.s]=e.target.value;count()}if(e.target.id==='com')com=e.target.value});
+$('#send').onclick=async()=>{const b=$('#send');b.disabled=true;b.textContent='Enviando…';
+  try{const ok=await rpc('portal_responder',{p_token:token,p_respostas:resp,p_sugestoes:sug.map(s=>s.trim()).filter(Boolean),p_comentario:com.trim()});
+    if(!ok)throw new Error('recusado');D.respondido_em=new Date().toISOString();render();window.scrollTo({top:0,behavior:'smooth'})}
+  catch(e){alert('Não foi possível enviar agora. Verifique a internet e tente de novo.')}
+  finally{b.disabled=false;b.textContent='Enviar respostas'}};
+(async()=>{if(token.length<30){$('#app').innerHTML='<div class="msg">Este link está incompleto. Peça à equipe do MEGUIA um novo link.</div>';return}
+  try{D=await rpc('portal_ler',{p_token:token});if(!D){$('#app').innerHTML='<div class="msg">Convite não encontrado. Peça à equipe do MEGUIA um novo link.</div>';return}
+    D.perguntas=Array.isArray(D.perguntas)?D.perguntas:[];resp=D.respostas&&typeof D.respostas==='object'?{...D.respostas}:{};sug=Array.isArray(D.sugestoes)?D.sugestoes.map(String):[];com=D.comentario||'';render()}
+  catch(e){$('#app').innerHTML='<div class="msg">Não foi possível carregar o roteiro. Verifique a internet e recarregue a página.</div>'}})();
+}
+</script>
+</body>
+</html>
